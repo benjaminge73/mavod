@@ -2,7 +2,7 @@
 # Locked versions — bump intentionally via pip-compile or manual edit.
 
 # HTTP / network
-httpx==0.28.1
+httpx==0.29.0
 requests==2.34.2
 certifi==2026.11.20
 charset-normalizer==3.5.3
