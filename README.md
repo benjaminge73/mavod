@@ -110,10 +110,10 @@ docker_configs/
 ├── Dockerfile.ui
 └── docker-compose.prod.yml  # services: mavod-bot, mavod-ui
 
-requirements/
-├── base.txt                 # bot production deps
-├── ui.txt                   # -r base + streamlit
-└── dev.txt                  # -r base + pytest + respx (tests)
+requirements-base.txt        # bot production deps
+requirements-ui.txt          # -r base + streamlit
+requirements-dev.txt         # -r base + pytest + respx (tests)
+requirements.txt             # -r requirements-dev.txt (local dev entry point)
 
 tests/                       # see "Tests" below
 benchmarks/                  # LLM smoke test (model comparison)
@@ -128,7 +128,7 @@ benchmarks/                  # LLM smoke test (model comparison)
 ```bash
 git clone https://github.com/benjaminge73/mavod.git && cd mavod
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt          # = requirements/dev.txt
+pip install -r requirements.txt          # = requirements-dev.txt
 
 cp .env.example .env && $EDITOR .env      # fill in the variables below
 
