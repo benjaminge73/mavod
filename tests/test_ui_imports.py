@@ -102,18 +102,18 @@ def test_dockerfile_ui_bundles_mavod_package():
     )
 
     # Either the Dockerfile pins requests/bencodepy inline (legacy form) OR
-    # they come transitively via requirements/ui.txt → requirements/base.txt.
-    base_path = root / "requirements" / "base.txt"
-    ui_path = root / "requirements" / "ui.txt"
+    # they come transitively via requirements-ui.txt → requirements-base.txt.
+    base_path = root / "requirements-base.txt"
+    ui_path = root / "requirements-ui.txt"
     base_deps = base_path.read_text(encoding="utf-8") if base_path.exists() else ""
     ui_deps = ui_path.read_text(encoding="utf-8") if ui_path.exists() else ""
     pip_sources = content + "\n" + ui_deps + "\n" + base_deps
 
     assert "requests" in pip_sources, (
-        "Dockerfile.ui (or its requirements/ chain) must install requests — "
+        "Dockerfile.ui (or its requirements-*.txt chain) must install requests — "
         "mavod/qbittorrent_client.py depends on it."
     )
     assert "bencodepy" in pip_sources, (
-        "Dockerfile.ui (or its requirements/ chain) must install bencodepy — "
+        "Dockerfile.ui (or its requirements-*.txt chain) must install bencodepy — "
         "add_torrent() resolves the infohash via bencodepy.decode()."
     )
