@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import py_compile
+import re
 from pathlib import Path
 
 import pytest
@@ -102,18 +103,58 @@ def test_dockerfile_ui_bundles_mavod_package():
     )
 
     # Either the Dockerfile pins requests/bencodepy inline (legacy form) OR
-    # they come transitively via requirements/ui.txt → requirements/base.txt.
-    base_path = root / "requirements" / "base.txt"
-    ui_path = root / "requirements" / "ui.txt"
-    base_deps = base_path.read_text(encoding="utf-8") if base_path.exists() else ""
-    ui_deps = ui_path.read_text(encoding="utf-8") if ui_path.exists() else ""
-    pip_sources = content + "\n" + ui_deps + "\n" + base_deps
+    # they come transitively via requirements-ui.txt → requirements-base.txt.
+    # On compte les paquets installés, pas les mots : les commentaires ne comptent pas.
+    base_lignes = _lignes_utiles(
+        (root / "requirements-base.txt").read_text(encoding="utf-8")
+    )
+    ui_lignes = _lignes_utiles(
+        (root / "requirements-ui.txt").read_text(encoding="utf-8")
+    )
+    chaine = _jetons(_lignes_utiles(content))
+    chaine |= _paquets(ui_lignes)
+    if "-r requirements-base.txt" in ui_lignes:
+        chaine |= _paquets(base_lignes)
 
-    assert "requests" in pip_sources, (
-        "Dockerfile.ui (or its requirements/ chain) must install requests — "
-        "mavod/qbittorrent_client.py depends on it."
+    assert "requests" in chaine, (
+        "Dockerfile.ui (or its requirements-*.txt chain) must install requests — "
+        "mavod/qbittorrent_client.py depends on it. Vérifier aussi que "
+        "requirements-ui.txt porte la ligne « -r requirements-base.txt »."
     )
-    assert "bencodepy" in pip_sources, (
-        "Dockerfile.ui (or its requirements/ chain) must install bencodepy — "
-        "add_torrent() resolves the infohash via bencodepy.decode()."
+    assert "bencodepy" in chaine, (
+        "Dockerfile.ui (or its requirements-*.txt chain) must install bencodepy — "
+        "add_torrent() resolves the infohash via bencodepy.decode(). Vérifier aussi "
+        "que requirements-ui.txt porte la ligne « -r requirements-base.txt »."
     )
+
+
+def _lignes_utiles(texte: str) -> list[str]:
+    """Lignes non vides, sans commentaire (« # … ») ni espaces autour."""
+    lignes = []
+    for brute in texte.splitlines():
+        utile = brute.split("#", 1)[0].strip()
+        if utile:
+            lignes.append(utile)
+    return lignes
+
+
+def _paquets(lignes: list[str]) -> set[str]:
+    """Nom du paquet (en minuscules) de chaque ligne de requirements :
+    « requests==2.34.2 » → « requests ». Les inclusions « -r » sont ignorées."""
+    noms: set[str] = set()
+    for ligne in lignes:
+        if ligne.startswith("-r "):
+            continue
+        correspondance = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", ligne)
+        if correspondance:
+            noms.add(correspondance.group(0).lower())
+    return noms
+
+
+def _jetons(lignes: list[str]) -> set[str]:
+    """Jetons (en minuscules) d'une ligne de Dockerfile, pour la forme inline."""
+    return {
+        jeton.lower()
+        for ligne in lignes
+        for jeton in re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*", ligne)
+    }

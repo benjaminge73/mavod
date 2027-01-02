@@ -7,13 +7,11 @@
 version: 2
 
 updates:
-  # Scanné sur /requirements et non sur la racine : la racine ne déclare aucune
-  # dépendance directe (requirements.txt = `-r requirements/dev.txt`) et sa
-  # chaîne d'inclusion s'arrête à dev.txt → base.txt, ce qui laissait ui.txt
-  # (streamlit, conteneur mavod-ui) hors surveillance. Pointer le dossier fait
-  # ramasser base.txt, dev.txt ET ui.txt par un seul bloc, sans doublon.
+  # Scanné sur la racine : les fichiers requirements sont rangés à la racine
+  # (requirements-base.txt, requirements-dev.txt, requirements-ui.txt ; requirements.txt
+  # = `-r requirements-dev.txt`). Un seul bloc ramasse les trois, sans doublon.
   - package-ecosystem: "pip"
-    directory: "/requirements"
+    directory: "/"
     schedule:
       interval: "daily"
       time: "06:00"
@@ -23,7 +21,7 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "chore(deps)"
-    # ui.txt déclare streamlit en range (>=1.40.0,<2.0) : sans `increase`, une
+    # requirements-ui.txt déclare streamlit en range (>=1.40.0,<2.0) : sans `increase`, une
     # release 1.x satisfait déjà la contrainte et ne déclencherait aucune PR.
     versioning-strategy: increase
     groups:

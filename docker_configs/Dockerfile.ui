@@ -10,8 +10,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /tmp/build
-COPY requirements/base.txt requirements/ui.txt requirements/
-RUN pip install --no-cache-dir --prefix=/install -r requirements/ui.txt
+COPY requirements-base.txt requirements-ui.txt ./
+RUN pip install --no-cache-dir --prefix=/install -r requirements-ui.txt
 
 
 # ─── runtime ──────────────────────────────────────────────────────────────────
